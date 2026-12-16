@@ -96,6 +96,33 @@ describe('nconf/stores/memory', () => {
       });
     });
   });
+  describe("When a key tries to reach the prototype", () => {
+    var keys = ['__proto__:polluted', 'constructor:prototype:polluted', 'a:b:__proto__:polluted'];
+
+    afterEach(() => {
+      delete Object.prototype.polluted;
+    });
+
+    keys.forEach((key) => {
+      it(`set('${key}') does not pollute Object.prototype`, () => {
+        new nconf.Memory().set(key, 'yes');
+        expect({}.polluted).toBeUndefined();
+      });
+
+      it(`merge('${key}', {...}) does not pollute Object.prototype`, () => {
+        new nconf.Memory().merge(key, { nested: 'yes' });
+        expect({}.polluted).toBeUndefined();
+      });
+    });
+
+    it("merge() still merges into an existing nested object", () => {
+      var store = new nconf.Memory();
+      store.set('a:b', { keep: 1 });
+      expect(store.merge('a:b', { add: 2 })).toBeTruthy();
+      expect(store.get('a:b')).toEqual({ keep: 1, add: 2 });
+    });
+  });
+
   describe("When using the nconf memory store with different logical separator", () => {
     var store = new nconf.Memory({ accessSeparator: '||', disableDefaultAccessSeparator: true });
 
